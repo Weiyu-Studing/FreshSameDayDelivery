@@ -85,12 +85,12 @@ function App() {
 
     return (
         <div className="app">
-            {/* 顶部红条标语 */}
+            
             <div className="top-banner">
-                CANADIAN owned and operated for 110 years
+                Operated for 10 years
             </div>
 
-            {/* Header：Logo + Search + Sign In */}
+            
             <header className="header">
                 <div className="header-inner">
                     <div className="logo">FreshMarket</div>
@@ -114,7 +114,7 @@ function App() {
                 </div>
             </header>
 
-            {/* 主导航菜单 */}
+            
             <nav className="main-nav">
                 <span>Shop Aisles</span>
                 <span>Flyer & Deals</span>
@@ -127,7 +127,7 @@ function App() {
                 </div>
             </nav>
 
-            {/* Hero大图横幅 */}
+            
             <section className="hero">
                 <div className="hero-text-card">
                     <h2>Savour the Season</h2>
@@ -136,7 +136,7 @@ function App() {
                 </div>
             </section>
 
-            {/* 图标分类导航（和截图下面一排图标一致） */}
+            
             <section className="icon-categories">
                 {catIcons.map((item, idx) => (
                     <div className="icon-cat-item" key={idx}>
@@ -146,7 +146,7 @@ function App() {
                 ))}
             </section>
 
-            {/* 登录弹窗/表单 */}
+            
             {!isLoggedIn && (
                 <div className="auth-modal">
                     <div className="auth-card">
@@ -167,7 +167,7 @@ function App() {
                 </div>
             )}
 
-            {/* 商品区域（登录后才可以新增） */}
+            
             <main className="container">
                 {isLoggedIn && (
                     <div className="add-form">
