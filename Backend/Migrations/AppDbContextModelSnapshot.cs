@@ -185,6 +185,44 @@ namespace Backend.Migrations
                     b.HasKey("CategoryId");
 
                     b.ToTable("Categories");
+
+                    b.HasData(
+                        new
+                        {
+                            CategoryId = 1,
+                            Description = "",
+                            Name = "Fruits & Vegetables"
+                        },
+                        new
+                        {
+                            CategoryId = 2,
+                            Description = "",
+                            Name = "Bakery"
+                        },
+                        new
+                        {
+                            CategoryId = 3,
+                            Description = "",
+                            Name = "Meat & Seafood"
+                        },
+                        new
+                        {
+                            CategoryId = 4,
+                            Description = "",
+                            Name = "Dairy & Eggs"
+                        },
+                        new
+                        {
+                            CategoryId = 5,
+                            Description = "",
+                            Name = "Deli & Ready Meals"
+                        },
+                        new
+                        {
+                            CategoryId = 6,
+                            Description = "",
+                            Name = "Pantry"
+                        });
                 });
 
             modelBuilder.Entity("Product", b =>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import './App.css';
-
 const API_BASE = "http://localhost:5277/api";
 
 axios.interceptors.request.use((config) => {
@@ -27,6 +26,15 @@ function App() {
     const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
     const [tab, setTab] = useState("login");
 
+
+    const [view, setView] = useState("home");
+
+    const [selectedCatId, setSelectedCatId] = useState(null);
+
+    const [favourites, setFavourites] = useState([]);
+    const [shoppingList, setShoppingList] = useState([]);
+    const [pastOrders, setPastOrders] = useState([]);
+
     const fetchProducts = async () => {
         const res = await axios.get(`${API_BASE}/Products`);
         setProducts(res.data);
@@ -39,9 +47,13 @@ function App() {
     const addProduct = async () => {
         try {
             await axios.post(`${API_BASE}/Products`, {
-                name, price: Number(price), stock: Number(stock),
+                name,
+                price: Number(price),
+                stock: Number(stock),
                 categoryId: Number(categoryId),
-                description: "", imageUrl: "", unit: "pcs"
+                description: "",
+                imageUrl: "",
+                unit: "pcs"
             });
             fetchProducts();
             setName(""); setPrice(""); setStock(""); setCategoryId("");
@@ -49,6 +61,7 @@ function App() {
             alert("Add product failed");
         }
     };
+
 
     const register = async () => {
         try {
@@ -67,6 +80,7 @@ function App() {
     const logout = () => {
         localStorage.removeItem("token");
         setIsLoggedIn(false);
+        setView("home");
     };
 
     useEffect(() => {
@@ -75,22 +89,73 @@ function App() {
     }, []);
 
     const catIcons = [
-        { label: "Fruits & Vegetables", icon: "🥕" },
-        { label: "Bakery", icon: "🥐" },
-        { label: "Meat & Seafood", icon: "🐟" },
-        { label: "Dairy & Eggs", icon: "🥛" },
-        { label: "Deli & Ready Meals", icon: "🍗" },
-        { label: "Pantry", icon: "🥫" }
+        { label: "Fruits & Vegetables", icon: "🥕", cid: 1 },
+        { label: "Bakery", icon: "🥐", cid: 2 },
+        { label: "Meat & Seafood", icon: "🐟", cid: 3 },
+        { label: "Dairy & Eggs", icon: "🥛", cid: 4 },
+        { label: "Deli & Ready Meals", icon: "🍗", cid: 5 },
+        { label: "Pantry", icon: "🥫", cid: 6 }
     ]
+
+
+    let filteredProducts = [...products];
+    if (searchText.trim()) {
+        filteredProducts = filteredProducts.filter(p => p.name.toLowerCase().includes(searchText.toLowerCase()))
+    }
+    if (selectedCatId !== null) {
+        filteredProducts = filteredProducts.filter(p => p.categoryId === selectedCatId)
+    }
+
+
+    const toggleFav = (pid) => {
+        if (favourites.includes(pid)) {
+            setFavourites(favourites.filter(x => x !== pid))
+        } else {
+            setFavourites([...favourites, pid])
+        }
+    }
+
+    const addToShopping = (pid) => {
+        if (!shoppingList.includes(pid)) {
+            setShoppingList([...shoppingList, pid])
+        }
+    }
+
+    const buyItem = (product) => {
+        setPastOrders([...pastOrders, { ...product, buyTime: new Date().toLocaleString() }])
+        alert(`Purchased ${product.name}`)
+    }
+
+
+    const renderProductCards = (list) => {
+        return (
+            <div className="product-grid">
+                {list.map(p => (
+                    <div className="product-card" key={p.productId}>
+                        <h4>{p.name}</h4>
+                        <p>${p.price}</p>
+                        <p>Stock: {p.stock}</p>
+                        {isLoggedIn && (
+                            <div style={{ display: "flex", gap: "6px", marginTop: 8 }}>
+                                <button onClick={() => toggleFav(p.productId)}>
+                                    {favourites.includes(p.productId) ? "❤️" : "🤍"}
+                                </button>
+                                <button onClick={() => addToShopping(p.productId)}>Add List</button>
+                                <button onClick={() => buyItem(p)}>Buy</button>
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+        )
+    }
 
     return (
         <div className="app">
-            
             <div className="top-banner">
                 Operated for 10 years
             </div>
 
-            
             <header className="header">
                 <div className="header-inner">
                     <div className="logo">FreshMarket</div>
@@ -114,39 +179,44 @@ function App() {
                 </div>
             </header>
 
-            
             <nav className="main-nav">
-                <span>Shop Aisles</span>
+                <span onClick={() => { setView("home"); setSelectedCatId(null) }} style={{ cursor: "pointer" }}>Shop Aisles</span>
                 <span>Flyer & Deals</span>
                 <span>Discover</span>
                 <span>Pharmacy & Wellness</span>
                 <div className="nav-right">
-                    <span>Past Purchases</span>
-                    <span>Favourites</span>
-                    <span>Shopping List</span>
+                    <span onClick={() => setView("purchases")} style={{ cursor: "pointer" }}>Past Purchases</span>
+                    <span onClick={() => setView("favourites")} style={{ cursor: "pointer" }}>Favourites</span>
+                    <span onClick={() => setView("shoppinglist")} style={{ cursor: "pointer" }}>Shopping List</span>
                 </div>
             </nav>
 
-            
-            <section className="hero">
-                <div className="hero-text-card">
-                    <h2>Savour the Season</h2>
-                    <p>Kick off the holiday season with fresh finds, baking needs, hosting, celebrating, and limited-time Christmas flavours, all in one place!</p>
-                    <button className="hero-btn">Explore Christmas Flavours</button>
-                </div>
-            </section>
+            {view === "home" && (
+                <>
+                    <section className="hero">
+                        <div className="hero-text-card">
+                            <h2>Savour the Season</h2>
+                            <p>Kick off the holiday season with fresh finds, baking needs, hosting, celebrating, and limited-time Christmas flavours, all in one place!</p>
+                            <button className="hero-btn">Explore Christmas Flavours</button>
+                        </div>
+                    </section>
 
-            
-            <section className="icon-categories">
-                {catIcons.map((item, idx) => (
-                    <div className="icon-cat-item" key={idx}>
-                        <div className="icon">{item.icon}</div>
-                        <p>{item.label}</p>
-                    </div>
-                ))}
-            </section>
+                    <section className="icon-categories">
+                        {catIcons.map((item, idx) => (
+                            <div
+                                className="icon-cat-item"
+                                key={idx}
+                                onClick={() => setSelectedCatId(item.cid)}
+                                style={{ cursor: "pointer" }}
+                            >
+                                <div className="icon">{item.icon}</div>
+                                <p>{item.label}</p>
+                            </div>
+                        ))}
+                    </section>
+                </>
+            )}
 
-            
             {!isLoggedIn && (
                 <div className="auth-modal">
                     <div className="auth-card">
@@ -167,34 +237,56 @@ function App() {
                 </div>
             )}
 
-            
             <main className="container">
-                {isLoggedIn && (
+                {isLoggedIn && view === "home" && (
                     <div className="add-form">
                         <h3>Add New Product</h3>
                         <div className="form-row">
                             <input placeholder="Product Name" value={name} onChange={(e) => setName(e.target.value)} />
                             <input placeholder="Price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
                             <input placeholder="Stock" type="number" value={stock} onChange={(e) => setStock(e.target.value)} />
-                            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                            <select
+                                value={categoryId}
+                                onChange={(e) => setCategoryId(e.target.value)}
+                            >
                                 <option value="">Select Category</option>
-                                {categories.map(c => <option key={c.categoryId} value={c.categoryId}>{c.name}</option>)}
+                                {categories?.map(c => (
+                                    <option key={c.categoryId} value={c.categoryId}>
+                                        {c.name}
+                                    </option>
+                                ))}
                             </select>
+
                         </div>
                         <button onClick={addProduct} className="btn-primary">Submit</button>
                     </div>
                 )}
 
-                <h3>Products</h3>
-                <div className="product-grid">
-                    {products.map(p => (
-                        <div className="product-card" key={p.productId}>
-                            <h4>{p.name}</h4>
-                            <p>${p.price}</p>
-                            <p>Stock: {p.stock}</p>
-                        </div>
-                    ))}
-                </div>
+                {view === "home" && (
+                    <>
+                        <h3>Products</h3>
+                        {renderProductCards(filteredProducts)}
+                    </>
+                )}
+
+                {view === "purchases" && (
+                    <>
+                        <h3>Past Purchases</h3>
+                        {pastOrders.length === 0 ? <p>No purchase history yet.</p> : renderProductCards(pastOrders)}
+                    </>
+                )}
+                {view === "favourites" && (
+                    <>
+                        <h3>Favourites</h3>
+                        {favourites.length === 0 ? <p>No favourites yet.</p> : renderProductCards(products.filter(p => favourites.includes(p.productId)))}
+                    </>
+                )}
+                {view === "shoppinglist" && (
+                    <>
+                        <h3>Shopping List</h3>
+                        {shoppingList.length === 0 ? <p>Shopping list is empty.</p> : renderProductCards(products.filter(p => shoppingList.includes(p.productId)))}
+                    </>
+                )}
             </main>
         </div>
     )
