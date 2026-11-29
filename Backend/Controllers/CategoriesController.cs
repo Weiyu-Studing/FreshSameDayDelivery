@@ -1,23 +1,31 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Backend;
 using Backend.Models;
-
+using Backend.Services;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize] 
 public class CategoriesController : ControllerBase
 {
     private readonly AppDbContext _db;
-    public CategoriesController(AppDbContext db) => _db = db;
+    private readonly CategoryService _categoryService;
+
+    
+    public CategoriesController(AppDbContext db, CategoryService categoryService)
+    {
+        _db = db;
+        _categoryService = categoryService;
+    }
 
     [HttpGet]
-    [AllowAnonymous] 
+    [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<Category>>> GetCategories()
     {
         return await _db.Categories.ToListAsync();
     }
+
     [HttpGet("{id}")]
     [AllowAnonymous]
     public async Task<ActionResult<Category>> GetCategory(int id)
@@ -27,8 +35,9 @@ public class CategoriesController : ControllerBase
         return cat;
     }
 
-  
+    
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<Category>> PostCategory(Category category)
     {
         if (!ModelState.IsValid)
@@ -40,7 +49,9 @@ public class CategoriesController : ControllerBase
         return CreatedAtAction(nameof(GetCategory), new { id = category.CategoryId }, category);
     }
 
+    
     [HttpPut("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> PutCategory(int id, Category category)
     {
         if (id != category.CategoryId) return BadRequest();
@@ -61,20 +72,22 @@ public class CategoriesController : ControllerBase
         return NoContent();
     }
 
+   
     [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteCategory(int id)
     {
+        bool canDelete = await _categoryService.CanDeleteCategory(id);
+        if (!canDelete)
+            return BadRequest("Cannot delete, category contains products");
+
         var c = await _db.Categories.FindAsync(id);
         if (c == null) return NotFound();
 
-        var hasProduct = await _db.Products.AnyAsync(p => p.CategoryId == id);
-        if (hasProduct)
-        {
-            return BadRequest("Cannot delete category: there are products linked to it.");
-        }
         _db.Categories.Remove(c);
         await _db.SaveChangesAsync();
         return NoContent();
     }
+
     private bool CategoryExists(int id) => _db.Categories.Any(x => x.CategoryId == id);
 }
