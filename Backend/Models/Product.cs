@@ -1,6 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
-
-
+using Backend.Models;
 
 public class Product
 {
@@ -19,7 +18,7 @@ public class Product
     [Range(0, 9999)]
     public int Stock { get; set; }
 
-    public string ImageUrl { get; set; }
+    public string? ImageUrl { get; set; } 
     public string Unit { get; set; }
 
     [Required]

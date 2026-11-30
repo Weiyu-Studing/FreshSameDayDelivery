@@ -6,8 +6,22 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+
 
 var builder = WebApplication.CreateBuilder(args);
+
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReact", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -15,7 +29,8 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
-builder.Services.AddDbContext<AppDbContext>(o => {
+builder.Services.AddDbContext<AppDbContext>(o =>
+{
     o.UseSqlite("Data Source=FreshDb.db");
 });
 
@@ -33,23 +48,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         ValidateAudience = false
     };
 });
-builder.Services.AddAuthorization();
 
-builder.Services.AddCors(p => {
-    p.AddPolicy("Any", cfg =>
-    {
-        cfg.AllowAnyOrigin();
-        cfg.AllowAnyHeader();
-        cfg.AllowAnyMethod();
-    });
-});
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.UseCors("AllowReact");
+app.UseStaticFiles();
 app.UseRouting();
-app.UseCors("Any");
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();

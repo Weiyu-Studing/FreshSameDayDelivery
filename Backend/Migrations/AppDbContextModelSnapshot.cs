@@ -78,6 +78,65 @@ namespace Backend.Migrations
                     b.ToTable("CartItems");
                 });
 
+            modelBuilder.Entity("Backend.Models.Category", b =>
+                {
+                    b.Property<int>("CategoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("CategoryId");
+
+                    b.ToTable("Categories");
+
+                    b.HasData(
+                        new
+                        {
+                            CategoryId = 1,
+                            Description = "",
+                            Name = "Fruits & Vegetables"
+                        },
+                        new
+                        {
+                            CategoryId = 2,
+                            Description = "",
+                            Name = "Bakery"
+                        },
+                        new
+                        {
+                            CategoryId = 3,
+                            Description = "",
+                            Name = "Meat & Seafood"
+                        },
+                        new
+                        {
+                            CategoryId = 4,
+                            Description = "",
+                            Name = "Dairy & Eggs"
+                        },
+                        new
+                        {
+                            CategoryId = 5,
+                            Description = "",
+                            Name = "Deli & Ready Meals"
+                        },
+                        new
+                        {
+                            CategoryId = 6,
+                            Description = "",
+                            Name = "Pantry"
+                        });
+                });
+
             modelBuilder.Entity("Backend.Models.Order", b =>
                 {
                     b.Property<int>("OrderId")
@@ -166,65 +225,6 @@ namespace Backend.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("Category", b =>
-                {
-                    b.Property<int>("CategoryId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("CategoryId");
-
-                    b.ToTable("Categories");
-
-                    b.HasData(
-                        new
-                        {
-                            CategoryId = 1,
-                            Description = "",
-                            Name = "Fruits & Vegetables"
-                        },
-                        new
-                        {
-                            CategoryId = 2,
-                            Description = "",
-                            Name = "Bakery"
-                        },
-                        new
-                        {
-                            CategoryId = 3,
-                            Description = "",
-                            Name = "Meat & Seafood"
-                        },
-                        new
-                        {
-                            CategoryId = 4,
-                            Description = "",
-                            Name = "Dairy & Eggs"
-                        },
-                        new
-                        {
-                            CategoryId = 5,
-                            Description = "",
-                            Name = "Deli & Ready Meals"
-                        },
-                        new
-                        {
-                            CategoryId = 6,
-                            Description = "",
-                            Name = "Pantry"
-                        });
-                });
-
             modelBuilder.Entity("Product", b =>
                 {
                     b.Property<int>("ProductId")
@@ -240,7 +240,6 @@ namespace Backend.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ImageUrl")
-                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -335,13 +334,18 @@ namespace Backend.Migrations
 
             modelBuilder.Entity("Product", b =>
                 {
-                    b.HasOne("Category", "Category")
+                    b.HasOne("Backend.Models.Category", "Category")
                         .WithMany("Products")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Backend.Models.Category", b =>
+                {
+                    b.Navigation("Products");
                 });
 
             modelBuilder.Entity("Backend.Models.Order", b =>
@@ -356,11 +360,6 @@ namespace Backend.Migrations
                     b.Navigation("CartItems");
 
                     b.Navigation("Orders");
-                });
-
-            modelBuilder.Entity("Category", b =>
-                {
-                    b.Navigation("Products");
                 });
 #pragma warning restore 612, 618
         }

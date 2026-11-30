@@ -26,22 +26,50 @@ function App() {
     const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
     const [tab, setTab] = useState("login");
 
-
     const [view, setView] = useState("home");
-
     const [selectedCatId, setSelectedCatId] = useState(null);
 
     const [favourites, setFavourites] = useState([]);
     const [shoppingList, setShoppingList] = useState([]);
     const [pastOrders, setPastOrders] = useState([]);
 
+    // 图片相关
+    const [file, setFile] = useState(null);
+    const [preview, setPreview] = useState("");
+    const [imageUrl, setImageUrl] = useState("");
+    const [description, setDescription] = useState("");
+    const [unit, setUnit] = useState("pcs");
+
     const fetchProducts = async () => {
         const res = await axios.get(`${API_BASE}/Products`);
         setProducts(res.data);
     };
     const fetchCategories = async () => {
-        const res = await axios.get(`${API_BASE}/Categories`);
-        setCategories(res.data);
+        try {
+            const res = await axios.get(`${API_BASE}/Categories`);
+            console.log("Got Category", res.data);
+            setCategories(res.data);
+        } catch (err) {
+            console.error("Category error", err);
+        }
+    };
+
+    // 图片选择
+    const handleFileChange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        setFile(f);
+        setPreview(URL.createObjectURL(f));
+    };
+
+    // 上传图片接口
+    const uploadImage = async () => {
+        if (!file) return alert("Please select an image first");
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await axios.post(`${API_BASE}/Upload/image`, fd);
+        setImageUrl(res.data.url);
+        alert("Image uploaded successfully");
     };
 
     const addProduct = async () => {
@@ -51,17 +79,19 @@ function App() {
                 price: Number(price),
                 stock: Number(stock),
                 categoryId: Number(categoryId),
-                description: "",
-                imageUrl: "",
-                unit: "pcs"
+                description,
+                imageUrl,
+                unit
             });
             fetchProducts();
+            // 清空表单
             setName(""); setPrice(""); setStock(""); setCategoryId("");
+            setDescription(""); setUnit("pcs");
+            setFile(null); setPreview(""); setImageUrl("");
         } catch (err) {
             alert("Add product failed");
         }
     };
-
 
     const register = async () => {
         try {
@@ -75,18 +105,24 @@ function App() {
             const res = await axios.post(`${API_BASE}/Auth/login`, { username, password });
             localStorage.setItem("token", res.data.token);
             setIsLoggedIn(true);
+            fetchProducts();
+            fetchCategories();
         } catch (err) { alert("Login failed"); }
     };
     const logout = () => {
         localStorage.removeItem("token");
         setIsLoggedIn(false);
         setView("home");
+        setProducts([]);
+        setCategories([]);
     };
 
     useEffect(() => {
-        fetchProducts();
-        fetchCategories();
-    }, []);
+        if (isLoggedIn) {
+            fetchProducts();
+            fetchCategories();
+        }
+    }, [isLoggedIn]);
 
     const catIcons = [
         { label: "Fruits & Vegetables", icon: "🥕", cid: 1 },
@@ -97,7 +133,6 @@ function App() {
         { label: "Pantry", icon: "🥫", cid: 6 }
     ]
 
-
     let filteredProducts = [...products];
     if (searchText.trim()) {
         filteredProducts = filteredProducts.filter(p => p.name.toLowerCase().includes(searchText.toLowerCase()))
@@ -105,7 +140,6 @@ function App() {
     if (selectedCatId !== null) {
         filteredProducts = filteredProducts.filter(p => p.categoryId === selectedCatId)
     }
-
 
     const toggleFav = (pid) => {
         if (favourites.includes(pid)) {
@@ -126,15 +160,18 @@ function App() {
         alert(`Purchased ${product.name}`)
     }
 
-
     const renderProductCards = (list) => {
         return (
             <div className="product-grid">
                 {list.map(p => (
                     <div className="product-card" key={p.productId}>
+                        {p.imageUrl && (
+                            <img src={`http://localhost:5277${p.imageUrl}`} alt={p.name} style={{ width: 140, height: 140, objectFit: "cover", borderRadius: 8 }} />
+                        )}
                         <h4>{p.name}</h4>
-                        <p>${p.price}</p>
+                        <p>${p.price} / {p.unit}</p>
                         <p>Stock: {p.stock}</p>
+                        <p style={{ fontSize: 12, color: "#666" }}>{p.description}</p>
                         {isLoggedIn && (
                             <div style={{ display: "flex", gap: "6px", marginTop: 8 }}>
                                 <button onClick={() => toggleFav(p.productId)}>
@@ -245,6 +282,8 @@ function App() {
                             <input placeholder="Product Name" value={name} onChange={(e) => setName(e.target.value)} />
                             <input placeholder="Price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
                             <input placeholder="Stock" type="number" value={stock} onChange={(e) => setStock(e.target.value)} />
+                            <input placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+                            <input placeholder="Unit (kg/pcs)" value={unit} onChange={(e) => setUnit(e.target.value)} />
                             <select
                                 value={categoryId}
                                 onChange={(e) => setCategoryId(e.target.value)}
@@ -256,7 +295,11 @@ function App() {
                                     </option>
                                 ))}
                             </select>
-
+                        </div>
+                        <div style={{ margin: "10px 0" }}>
+                            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleFileChange} />
+                            {preview && <img src={preview} alt="preview" style={{ width: 120, margin: 8 }} />}
+                            <button type="button" onClick={uploadImage} style={{ marginLeft: 8 }}>Upload Image</button>
                         </div>
                         <button onClick={addProduct} className="btn-primary">Submit</button>
                     </div>
