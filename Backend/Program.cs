@@ -8,6 +8,8 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.FileProviders;
+
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -54,7 +56,13 @@ builder.Services.AddAuthorization();
 var app = builder.Build();
 
 app.UseCors("AllowReact");
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+        Path.Combine(Directory.GetCurrentDirectory(), "wwwroot")),
+    RequestPath = ""
+});
+
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
