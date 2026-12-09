@@ -12,6 +12,17 @@ axios.interceptors.request.use((config) => {
 });
 
 function App() {
+    const getRoleFromToken = () => {
+        const token = localStorage.getItem("token");
+        if (!token) return "";
+        try {
+            const payload = JSON.parse(atob(token.split(".")[1]));
+            return payload.role || payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] || "";
+        } catch {
+            return "";
+        }
+    };
+
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
     const [name, setName] = useState("");
@@ -24,6 +35,7 @@ function App() {
     const [password, setPassword] = useState("");
     const [email, setEmail] = useState("");
     const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
+    const [isAdmin, setIsAdmin] = useState(getRoleFromToken() === "Admin");
     const [tab, setTab] = useState("login");
 
     const [view, setView] = useState("home");
@@ -33,7 +45,6 @@ function App() {
     const [shoppingList, setShoppingList] = useState([]);
     const [pastOrders, setPastOrders] = useState([]);
 
-    // 图片相关
     const [file, setFile] = useState(null);
     const [preview, setPreview] = useState("");
     const [imageUrl, setImageUrl] = useState("");
@@ -54,7 +65,6 @@ function App() {
         }
     };
 
-    // 图片选择
     const handleFileChange = (e) => {
         const f = e.target.files[0];
         if (!f) return;
@@ -62,7 +72,6 @@ function App() {
         setPreview(URL.createObjectURL(f));
     };
 
-    // 上传图片接口
     const uploadImage = async () => {
         if (!file) return alert("Please select an image first");
         const fd = new FormData();
@@ -84,7 +93,6 @@ function App() {
                 unit
             });
             fetchProducts();
-            // 清空表单
             setName(""); setPrice(""); setStock(""); setCategoryId("");
             setDescription(""); setUnit("pcs");
             setFile(null); setPreview(""); setImageUrl("");
@@ -105,6 +113,7 @@ function App() {
             const res = await axios.post(`${API_BASE}/Auth/login`, { username, password });
             localStorage.setItem("token", res.data.token);
             setIsLoggedIn(true);
+            setIsAdmin(getRoleFromToken() === "Admin");
             fetchProducts();
             fetchCategories();
         } catch (err) { alert("Login failed"); }
@@ -112,6 +121,7 @@ function App() {
     const logout = () => {
         localStorage.removeItem("token");
         setIsLoggedIn(false);
+        setIsAdmin(false);
         setView("home");
         setProducts([]);
         setCategories([]);
@@ -275,7 +285,7 @@ function App() {
             )}
 
             <main className="container">
-                {isLoggedIn && view === "home" && (
+                {isLoggedIn && isAdmin && view === "home" && (
                     <div className="add-form">
                         <h3>Add New Product</h3>
                         <div className="form-row">

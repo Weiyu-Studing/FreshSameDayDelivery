@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 
-
 namespace Backend.Controllers;
 
 [Route("api/[controller]")]
@@ -21,6 +20,7 @@ public class ProductsController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [AllowAnonymous]
     public async Task<ActionResult<Product>> GetProduct(int id)
     {
         var p = await _db.Products.Include(p => p.Category).FirstOrDefaultAsync(x => x.ProductId == id);
@@ -29,7 +29,7 @@ public class ProductsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<Product>> PostProduct(Product product)
     {
         if (!ModelState.IsValid)
@@ -49,7 +49,7 @@ public class ProductsController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> PutProduct(int id, Product product)
     {
         if (id != product.ProductId) return BadRequest();
@@ -79,7 +79,7 @@ public class ProductsController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteProduct(int id)
     {
         var p = await _db.Products.FindAsync(id);
