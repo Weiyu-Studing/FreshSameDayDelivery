@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import './App.css';
-const API_BASE = "http://localhost:5277/api";
+const API_BASE = "http://localhost:5000/api";
+
 
 axios.interceptors.request.use((config) => {
     const token = localStorage.getItem("token");
@@ -176,7 +177,7 @@ function App() {
                 {list.map(p => (
                     <div className="product-card" key={p.productId}>
                         {p.imageUrl && (
-                            <img src={`http://localhost:5277${p.imageUrl}`} alt={p.name} style={{ width: 140, height: 140, objectFit: "cover", borderRadius: 8 }} />
+                            <img src={`http://localhost:5000${p.imageUrl}`} alt={p.name} style={{ width: 140, height: 140, objectFit: "cover", borderRadius: 8 }} />
                         )}
                         <h4>{p.name}</h4>
                         <p>${p.price} / {p.unit}</p>
